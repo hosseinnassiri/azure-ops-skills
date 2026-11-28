@@ -375,3 +375,6 @@ if ($script:Failures.Count) {
     exit 1
 }
 Write-Host "rbac-auditor tests: all $script:Passed passed" -ForegroundColor Green
+# Explicit: under `pwsh -Command` (GitHub's pwsh shell) the exit code is otherwise the last child process's,
+# which is the deliberately refused other-tenant run.
+exit 0
