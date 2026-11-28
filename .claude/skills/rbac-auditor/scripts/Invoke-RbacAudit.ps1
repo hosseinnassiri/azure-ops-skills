@@ -10,6 +10,10 @@
 .PARAMETER Checks
   Subset of checks to run, e.g. 1,5,7. Default: all (1-9).
 
+.PARAMETER ShowOtherTenants
+  List subscriptions the login can see in other tenants as "not covered" in the report. Off by default:
+  the audit covers the signed-in tenant only, and the others are left out.
+
 .EXAMPLE
   pwsh -NoProfile -File .claude/skills/rbac-auditor/scripts/Invoke-RbacAudit.ps1 -Scope tenant
 #>
@@ -21,6 +25,7 @@ param(
     [int]$ExpiryDays = 30,
     [int]$StaleDays = 90,
     [string[]]$Checks = @('1', '2', '3', '4', '5', '6', '7', '8', '9'),
+    [switch]$ShowOtherTenants,
     # Tests only: answer every az call from <dir>/responses.json and take "now" from <dir>/clock.json.
     [string]$FixtureDir
 )
@@ -654,7 +659,7 @@ $null = $md.AppendLine('| # | Check | Status | Findings |')
 $null = $md.AppendLine('|---:|---|---|---:|')
 foreach ($c in $CheckIds) { $null = $md.AppendLine("| $c | $($CheckNames[$c]) | $(Esc $CheckStatus[$c]) | $(@($active | Where-Object Check -eq $c).Count) |") }
 $null = $md.AppendLine()
-if ($OtherTenantSubs) {
+if ($ShowOtherTenants -and $OtherTenantSubs) {
     $null = $md.AppendLine("**Not covered (other tenants):** $((@($OtherTenantSubs | ForEach-Object { "$($_.name) (tenant ``$($_.tenantId)``)" }) -join '; ')). Run ``az login --tenant <id>`` and re-run the audit per tenant.")
     $null = $md.AppendLine()
 }

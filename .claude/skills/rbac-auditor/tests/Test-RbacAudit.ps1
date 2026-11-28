@@ -306,7 +306,10 @@ Assert-Equal 'low' $expired.Risk 'base: an expired secret is low risk (it grants
 Assert-True ($expired.Reason -match '20 days ago') "base: expired secret age (got '$($expired.Reason)')"
 Assert-True (-not ($base.Findings | Where-Object { $_.Role -match "'current'|'nodate'" })) 'base: secrets far from expiry or without an end date are not flagged'
 Assert-True ($base.Md + $base.Csv -notmatch 'SUPERSECRET|Xy7|Zq9|Ab1|QUJD|TUlJQ0NFUlQ=') 'base: no secret values in the report or CSV'
-Assert-True ($base.Md -match 'sub-other') 'base: subscriptions in other tenants listed as not covered'
+Assert-True ($base.Md -notmatch "sub-other|$OtherT|Not covered") 'base: other tenants are left out of the report by default'
+$shown = Invoke-Scenario -Name 'other-tenants-shown' -Responses (New-BaseResponses) -RunArgs @('-Checks', '7', '-ShowOtherTenants')
+Assert-Clean $shown 'other-tenants-shown'
+Assert-True ($shown.Md -match 'Not covered \(other tenants\):.*sub-other') 'other-tenants-shown: -ShowOtherTenants lists them as not covered'
 $crit = @($base.Findings | Where-Object { $_.Excluded -ne 'True' -and $_.Risk -eq 'critical' })
 Assert-True (-not ($crit | Where-Object Check -eq '7')) 'base: no credential finding is critical'
 

@@ -56,8 +56,8 @@ one, don't try to work around it.
 | Thresholds | `-ExpiryDays` (credentials), `-StaleDays` (sign-in) | 30, 90 |
 
 If the user doesn't name a scope, use `tenant` and say so. All targets must be in
-the signed-in tenant (`az account show`). Subscriptions in other tenants are listed
-in the report as "not covered".
+the signed-in tenant (`az account show`). Subscriptions in other tenants are left out of the
+report; add `-ShowOtherTenants` to list them as "not covered".
 
 ## Procedure
 
@@ -75,7 +75,7 @@ in the report as "not covered".
    in), use the full path of this skill's folder instead.
 
    Options: `-Scope mg:<id>`, `-Scope subs:<id1>,<id2>`, `-Checks 1,5,7`,
-   `-ExpiryDays 30`, `-StaleDays 90`, `-ExclusionsPath <file>`, `-OutDir <folder>`.
+   `-ExpiryDays 30`, `-StaleDays 90`, `-ExclusionsPath <file>`, `-OutDir <folder>`, `-ShowOtherTenants`.
    The script prints per-check status and the report paths.
 3. **Read the generated report** (`reports/rbac-auditor/rbac-audit-<tenant8>-<timestamp>.md`)
    and give the user:

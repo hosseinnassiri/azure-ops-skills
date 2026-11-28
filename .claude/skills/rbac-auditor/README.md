@@ -61,9 +61,9 @@ pwsh -NoProfile -File .claude/skills/rbac-auditor/scripts/Invoke-RbacAudit.ps1 -
 pwsh -NoProfile -File .claude/skills/rbac-auditor/scripts/Invoke-RbacAudit.ps1 -Scope subs:<id1>,<id2> -Checks 1,5,9
 ```
 
-**Multiple tenants:** the audit covers the signed-in tenant only. Subscriptions in other
-tenants are listed in the report as "not covered". Run `az login --tenant <id>` yourself
-and re-run; the agent never switches tenants.
+**Multiple tenants:** the audit covers the signed-in tenant only, and leaves subscriptions in
+other tenants out of the report (`-ShowOtherTenants` lists them as "not covered"). To audit
+another tenant, run `az login --tenant <id>` yourself and re-run; the agent never switches tenants.
 
 ## Exclusions
 
