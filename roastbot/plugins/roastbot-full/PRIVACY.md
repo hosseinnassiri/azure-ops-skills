@@ -55,7 +55,7 @@ choose it, and the plugins use none of them:
 
 ## What it stores, and for how long
 
-RoastBot writes only to its output folder: `./roastbot-out/` in the plugin, `./out/` by default in the CLI.
+RoastBot writes only to its output folder: `./reports/roastbot/` by default, in the plugin and the CLI.
 
 - `findings.json`: the resources it flagged, with costs and evidence.
 - `roasts.json`: the generated roasts and verdicts.

@@ -27,7 +27,7 @@ def main(argv=None) -> int:
 	parser = argparse.ArgumentParser(
 		prog="roastbot", description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter
 	)
-	parser.add_argument("--out", default="out", type=Path)
+	parser.add_argument("--out", default="reports/roastbot", type=Path)
 	parser.add_argument("--model", help="model id, or deployment name (default for claude: your Claude Code default)")
 	parser.add_argument(
 		"--provider",

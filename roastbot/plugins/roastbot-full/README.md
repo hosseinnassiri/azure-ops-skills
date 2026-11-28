@@ -21,7 +21,7 @@ doesn't work on claude.ai or in Cowork.
 1. Sign in to Azure with `az login` (or run under a managed identity). Reader access is enough.
 2. In Claude Code, run `/roastbot:roast`. Add `--subscription <id or name>` to limit the scope, or `--demo` for
    short thresholds that count freshly created waste.
-3. Open `roastbot-out/report.html` in the folder you ran it from.
+3. Open `reports/roastbot/report.html` in the folder you ran it from.
 
 ## Examples
 
@@ -95,7 +95,7 @@ tags. They never name individual people, and they stay away from slurs, protecte
   activity logs for the most expensive findings, Advisor recommendations and retail prices. Activity logs contain
   the email addresses of the people who changed resources. RoastBot uses them only to see when a resource was
   created or changed, and keeps names and email addresses out of everything it writes.
-- **Writes** only to `./roastbot-out/`: `findings.json`, `roasts.json`, `report.html`, a `history/` folder that
+- **Writes** only to `./reports/roastbot/`: `findings.json`, `roasts.json`, `report.html`, a `history/` folder that
   tracks progress between runs, and a cache of public Azure prices. The skill pre-approves reading and writing in that folder and nowhere else.
 - **Sends** nothing anywhere else. Its only network traffic is to Azure's APIs, the public Azure retail prices
   API (`prices.azure.com`) and PyPI for the dependency downloads. It has no telemetry of its own. The roasts are

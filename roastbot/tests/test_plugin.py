@@ -86,7 +86,7 @@ def test_skill_runs_only_the_bundled_scan_and_report():
 	shell_rules = re.findall(r"(?:Bash|PowerShell)\(([^)]*)\)", allowed)
 	assert len(shell_rules) == 4
 	for rule in shell_rules:
-		assert re.fullmatch(re.escape(RUN) + r" --out roastbot-out (scan|report) \*", rule), rule
+		assert re.fullmatch(re.escape(RUN) + r" --out reports/roastbot (scan|report) \*", rule), rule
 	mcp = re.findall(r"mcp__plugin_roastbot_azure\w*", allowed)
 	assert "mcp__plugin_roastbot_azure" not in mcp  # exact tools, never the whole server
 	named = {
@@ -94,8 +94,8 @@ def test_skill_runs_only_the_bundled_scan_and_report():
 	}
 	assert set(mcp) == named  # every tool the steps call, and nothing else
 	assert re.findall(r"\b(Read|Edit|Write)\(([^)]*)\)", allowed) == [
-		("Read", "./roastbot-out/**"),
-		("Edit", "./roastbot-out/**"),
+		("Read", "./reports/roastbot/**"),
+		("Edit", "./reports/roastbot/**"),
 	]
 
 
@@ -190,7 +190,13 @@ def test_plugin_ships_a_privacy_policy():
 	# Anthropic's directory policy requires one for software that connects to a remote service. One policy covers both.
 	policy = (DIRECTORY / "PRIVACY.md").read_text(encoding="utf-8")
 	assert (PLUGIN / "PRIVACY.md").read_text(encoding="utf-8") == policy
-	for must in ("prices.azure.com", "Google Fonts", "AZURE_MCP_COLLECT_TELEMETRY=false", "roastbot-out", "github.com"):
+	for must in (
+		"prices.azure.com",
+		"Google Fonts",
+		"AZURE_MCP_COLLECT_TELEMETRY=false",
+		"reports/roastbot",
+		"github.com",
+	):
 		assert must in policy, must
 	for plugin in (PLUGIN, DIRECTORY):
 		assert "PRIVACY.md" in (plugin / "README.md").read_text(encoding="utf-8")

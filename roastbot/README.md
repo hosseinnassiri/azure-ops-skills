@@ -20,8 +20,8 @@ from Claude. Each card downloads as SVG.*
 ```text
 uv run roastbot roast
   └─ Claude (Agent SDK) ── roastbot tools (in-process) ── scan_for_waste: Resource Graph sweep for candidates
-                       │                               ├ save_roasts:  verdicts + roasts → out/roasts.json
-                       │                               └ render_report → out/report.html (+ history for leaderboard)
+                       │                               ├ save_roasts:  verdicts + roasts → reports/roastbot/roasts.json
+                       │                               └ render_report → reports/roastbot/report.html (+ history for leaderboard)
                        └─ Azure MCP Server (read-only) ── compute_vm_get / compute_disk_get   confirm state
                                                         ├ monitor_metrics_query               idle-VM CPU check
                                                         ├ monitor_activitylog_list            who made it, when (ammo)
@@ -132,7 +132,7 @@ the shell falls back to HTTPS on its own, but installs and updates from inside a
 The skill runs `roastbot scan` from a copy of the read-only modules bundled in the plugin
 (`plugins/roastbot-full/app`, refreshed by CI at every release), with its dependencies locked. It checks the
 findings with the plugin's read-only Azure MCP server, writes the roasts itself and renders the same report to
-`./roastbot-out`. It reads and writes files only in that folder.
+`./reports/roastbot`. It reads and writes files only in that folder.
 [plugins/roastbot-full/README.md](plugins/roastbot-full/README.md) lists everything it runs, reads and sends.
 
 Anthropic's plugin directory gets a second, code-free copy, [plugins/roastbot](plugins/roastbot/README.md): the

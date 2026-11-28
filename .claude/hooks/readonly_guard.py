@@ -120,7 +120,7 @@ def check_az(args_text):
             return None
         return "Only `az extension add -n resource-graph` is allowed (ask the user first)."
 
-    return f"`az {' '.join(pos)}` is not a read-only command (see AGENTS.md: list/show reads only)."
+    return f"`az {' '.join(pos)}` is not a read-only command (see CLAUDE.md 'Shared rules': list/show reads only)."
 
 
 def evaluate(command):
@@ -140,12 +140,15 @@ def main():
         payload = json.loads(raw) if raw.strip() else {}
     except ValueError:
         payload = {}
-    command = extract_command(payload)
-    if not command:
-        return 0
-    reason = evaluate(command)
+    try:
+        command = extract_command(payload)
+        if not command:
+            return 0
+        reason = evaluate(command)
+    except Exception as exc:  # fail closed: Claude Code treats a crashed hook (exit 1) as "allow"
+        reason = f"the guard hit an unexpected error ({type(exc).__name__}), so the command was blocked"
     if reason:
-        reason = "rbac-auditor read-only guard: " + reason
+        reason = "azure-ops-skills read-only guard: " + reason
         print(json.dumps({"permissionDecision": "deny", "permissionDecisionReason": reason}))
         print(reason, file=sys.stderr)
         return 2

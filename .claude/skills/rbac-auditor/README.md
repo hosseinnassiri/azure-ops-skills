@@ -6,7 +6,7 @@ flags risky or stale access. It works with **Claude Code** and **GitHub Copilot*
 Part of [azure-ops-skills](https://github.com/hosseinnassiri/azure-ops-skills).
 
 It writes a markdown report (summary by risk, then findings by check) and a CSV to
-`./reports/` in the folder you run it from. Reports contain identity data, so gitignore
+`./reports/rbac-auditor/` in the folder you run it from. Reports contain identity data, so gitignore
 `reports/` there.
 
 ## What it checks

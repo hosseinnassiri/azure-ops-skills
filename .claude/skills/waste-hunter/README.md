@@ -91,10 +91,10 @@ that marketplace keeps working but no longer gets updates. Reinstall from `azure
 On Claude Code 2.1.275 or later, one step also works:
 `/plugin install waste-hunter --marketplace hosseinnassiri/azure-ops-skills`.
 
-Reports go to `reports/<timestamp>/` under the folder you run from. They hold resource IDs and owner
+Reports go to `reports/waste-hunter/<timestamp>/` under the folder you run from. They hold resource IDs and owner
 tags, so add `reports/` to that folder's `.gitignore`. An installed plugin gets the skill and its
 runner's read-only allow list, but not the azure-ops-skills repo's `.claude/settings.json` deny rules,
-read-only guard hook, `AGENTS.md` or `docs/waste-hunter/DEVELOPING.md`. For Copilot in VS Code, also paste
+read-only guard hook or `CLAUDE.md` (its rules are repeated in `SKILL.md`, so the skill stays read-only). For Copilot in VS Code, also paste
 `docs/waste-hunter/copilot-vscode-settings.jsonc` (in that repo) into your User settings.
 
 ## Usage
@@ -126,7 +126,7 @@ Throttled (HTTP 429) and transient `az` errors are retried with backoff, up to 4
 permission errors fail at once. Repeated metric reads are served from a cache. The report's Coverage
 section counts calls, retries and cache hits.
 
-Output goes to `reports/<timestamp>/`:
+Output goes to `reports/waste-hunter/<timestamp>/`:
 - `report.md`: total estimated monthly savings (and the high-confidence part) at the top, a summary
   per waste type, **quick wins**, **changes since the last scan**, **findings by owner**, findings
   ranked by cost within each type, then coverage and warnings.
@@ -216,7 +216,7 @@ report states that rate.
   region and currency, never anything from your tenant. Use `-OfflinePricing` to skip it.
 - `.claude/settings.json` denies write and secret-reading `az` commands for Claude Code itself (in both its Bash
   and PowerShell tools).
-- Other agents: GitHub Copilot finds the skill in `.claude/skills/` and reads the rules in `AGENTS.md`, but
+- Other agents: GitHub Copilot finds the skill in `.claude/skills/` and reads the rules in `CLAUDE.md` (via `AGENTS.md`), but
   not `.claude/settings.json` (Copilot CLI and the cloud agent do run the repo's read-only guard hook, from
   `.github/hooks/`). For Copilot in VS Code, paste `docs/waste-hunter/copilot-vscode-settings.jsonc` into your
   **User** settings (VS Code doesn't take these rules from workspace settings). It makes Copilot ask before every
@@ -253,8 +253,8 @@ price isn't readable either, so these findings show the unused share of hours, n
 ## Layout
 
 ```
-AGENTS.md, CLAUDE.md                        repo-wide rules for every agent (read-only Azure, no secrets)
-docs/waste-hunter/DEVELOPING.md             waste-hunter's full development rules and gotchas
+CLAUDE.md                                   rules for every agent: shared rules, then waste-hunter's development notes and gotchas
+AGENTS.md                                   points other agents (Copilot, Codex) to CLAUDE.md
 docs/waste-hunter/copilot-vscode-settings.jsonc   approval rules for Copilot in VS Code (paste into User settings)
 .claude/settings.json                       deny rules and the read-only guard hook backing those rules
 .claude/skills/waste-hunter/

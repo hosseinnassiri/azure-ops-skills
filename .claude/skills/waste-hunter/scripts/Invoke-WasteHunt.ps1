@@ -72,7 +72,9 @@ $Pricing  = Get-Content (Join-Path $PSScriptRoot 'pricing.json') -Raw | ConvertF
 # committed fixtures go stale.
 $RunTime  = [DateTime]::UtcNow
 $Now      = $RunTime
-if (-not $OutDir) { $OutDir = Join-Path (Get-Location) (Join-Path 'reports' $RunTime.ToString('yyyyMMdd-HHmmss')) }
+# reports/<skill-name>/<timestamp>: every skill in azure-ops-skills writes under reports/<skill-name>/.
+# -Compare auto looks at sibling folders, so earlier scans must sit in the same reports/waste-hunter/.
+if (-not $OutDir) { $OutDir = Join-Path (Get-Location) (Join-Path 'reports' (Join-Path 'waste-hunter' $RunTime.ToString('yyyyMMdd-HHmmss'))) }
 if ($FixtureDir) {
     $FixtureDir = (Resolve-Path $FixtureDir).Path
     $clockFile = Join-Path $FixtureDir 'clock.json'

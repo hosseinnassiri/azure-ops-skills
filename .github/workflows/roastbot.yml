@@ -16,7 +16,7 @@ on:
       - ".github/workflows/roastbot.yml"
   workflow_dispatch: # rerun a release by hand, e.g. after a push raced the release job
 
-# RoastBot is the roastbot/ folder of this monorepo. Every step runs from there, so paths below match roastbot/CLAUDE.md.
+# RoastBot is the roastbot/ folder of this monorepo. Every step runs from there, so paths below match the RoastBot notes in CLAUDE.md.
 defaults:
   run:
     working-directory: roastbot
@@ -39,7 +39,7 @@ jobs:
   # bump the version (users only get a new plugin copy when it changes), copy the read-only scan/report code into
   # plugins/roastbot-full/app (the full skill runs that bundle), pin the directory's code-free plugin (plugins/roastbot)
   # to that commit (its skill runs the same bundle with uvx), tag roastbot-v<version> and fast-forward the
-  # `roastbot-release` branch (what a directory listing would track). See roastbot/CLAUDE.md "Releases".
+  # `roastbot-release` branch (what a directory listing would track). See CLAUDE.md, RoastBot notes, "Releases".
   release:
     needs: check
     if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'

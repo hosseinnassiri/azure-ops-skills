@@ -38,9 +38,9 @@ def test_finding_ids_are_stable_and_case_insensitive():
 
 
 def test_price_cache_follows_the_output_folder(tmp_path, monkeypatch):
-	# The plugin promises it writes only to ./roastbot-out/, so the cache can't live in a fixed ./out.
+	# The plugin promises it writes only to its --out folder, so the cache can't live in a fixed folder.
 	from roastbot import pricing
 
 	monkeypatch.setattr(pricing, "CACHE_FILE", pricing.CACHE_FILE)
-	pricing.use_cache_in(tmp_path / "roastbot-out")
-	assert pricing.CACHE_FILE == tmp_path / "roastbot-out" / ".price-cache.json"
+	pricing.use_cache_in(tmp_path / "reports" / "roastbot")
+	assert pricing.CACHE_FILE == tmp_path / "reports" / "roastbot" / ".price-cache.json"

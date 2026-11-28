@@ -1,7 +1,19 @@
-# Audit / scan output holds identity data, resource IDs, owners and costs. Never commit it.
-# (Anchored nowhere on purpose: these match at any depth, wherever a skill is run from.)
+# The one .gitignore for the whole repo.
+
+# Skill output: ./reports/<skill-name>/ holds identity data, resource IDs, owners and costs. Never commit it.
+# Unanchored on purpose, so it matches wherever a skill is run from.
 reports/
+# Older output folders (RoastBot before reports/roastbot/)
 roastbot-out/
+/roastbot/out/
+
+# CSV exports anywhere are findings; only the synthetic samples inside skill folders are tracked
+*.csv
+!/.claude/skills/**/*.csv
+
+# Secrets
+.env
+.env.*
 
 # Local-only exclusions name real accounts and resources
 exclusions.local.yaml
@@ -11,7 +23,18 @@ waste-hunter.exclusions.json
 .claude/settings.local.json
 .github/copilot/settings.local.json
 
-# OS / editor / Python noise (RoastBot's own ignores are in roastbot/.gitignore)
+# Python / uv (RoastBot)
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+.ruff_cache/
+
+# Editors / OS (RoastBot keeps its shared VS Code settings)
+/roastbot/.vscode/*
+!/roastbot/.vscode/settings.json
+!/roastbot/.vscode/extensions.json
+!/roastbot/.vscode/launch.json
+.idea/
 .DS_Store
 Thumbs.db
-__pycache__/

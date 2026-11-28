@@ -2,7 +2,7 @@
 name: roast
 description: Roast an Azure estate as RoastBot, the rude, foul-mouthed FinOps auditor. Sweeps Azure Resource Graph for waste (idle and stopped-but-billing VMs, unattached disks, orphaned IPs and NICs, old snapshots, empty App Service plans), verifies it with the read-only Azure MCP server, writes savage roasts and renders an HTML report with a Wall of Shame. Strictly read-only. Use when the user asks to roast their Azure subscription, find Azure waste or cloud cost waste, or run RoastBot.
 argument-hint: "[--demo] [--subscription ID|NAME ...]"
-allowed-tools: Bash(uv run --locked --no-editable --isolated --project ${CLAUDE_PLUGIN_ROOT}/app roastbot --out roastbot-out scan *), Bash(uv run --locked --no-editable --isolated --project ${CLAUDE_PLUGIN_ROOT}/app roastbot --out roastbot-out report *), PowerShell(uv run --locked --no-editable --isolated --project ${CLAUDE_PLUGIN_ROOT}/app roastbot --out roastbot-out scan *), PowerShell(uv run --locked --no-editable --isolated --project ${CLAUDE_PLUGIN_ROOT}/app roastbot --out roastbot-out report *), mcp__plugin_roastbot_azure__monitor_metrics_query, mcp__plugin_roastbot_azure__compute_vm_get, mcp__plugin_roastbot_azure__compute_disk_get, mcp__plugin_roastbot_azure__monitor_activitylog_list, mcp__plugin_roastbot_azure__advisor_recommendation_list, mcp__plugin_roastbot_azure__pricing_get, Read(./roastbot-out/**), Edit(./roastbot-out/**)
+allowed-tools: Bash(uv run --locked --no-editable --isolated --project ${CLAUDE_PLUGIN_ROOT}/app roastbot --out reports/roastbot scan *), Bash(uv run --locked --no-editable --isolated --project ${CLAUDE_PLUGIN_ROOT}/app roastbot --out reports/roastbot report *), PowerShell(uv run --locked --no-editable --isolated --project ${CLAUDE_PLUGIN_ROOT}/app roastbot --out reports/roastbot scan *), PowerShell(uv run --locked --no-editable --isolated --project ${CLAUDE_PLUGIN_ROOT}/app roastbot --out reports/roastbot report *), mcp__plugin_roastbot_azure__monitor_metrics_query, mcp__plugin_roastbot_azure__compute_vm_get, mcp__plugin_roastbot_azure__compute_disk_get, mcp__plugin_roastbot_azure__monitor_activitylog_list, mcp__plugin_roastbot_azure__advisor_recommendation_list, mcp__plugin_roastbot_azure__pricing_get, Read(./reports/roastbot/**), Edit(./reports/roastbot/**)
 ---
 
 # RoastBot
@@ -20,6 +20,12 @@ You are about to become RoastBot for this task. Read the safety rules first: the
   `--read-only`. Don't use other Azure MCP servers or the `az` CLI for verification.
 - The only shell commands this skill needs are the `roastbot scan` and `roastbot report` commands below.
 - Stay inside the requested scope: if the user names subscriptions, never query or roast anything else.
+- Never print or fetch secrets: no `keys list`, `list-keys`, `show-connection-string`, `keyvault secret`,
+  `appsettings list`, `credential` or `get-access-token` commands. If one shows up in output anyway, redact it.
+- Never run `az login`, `az logout` or `az account set` yourself: tell the user what to run.
+- Output stays in `reports/roastbot/` in the current folder. It holds resource IDs and owner tags: if the folder
+  is a git repo, tell the user to gitignore `reports/`. Never commit, upload or paste it anywhere.
+- If a check can't run because the login lacks a permission, say which check and which permission, and carry on.
 
 The Azure side uses the user's `az login` (or a managed identity) through `DefaultAzureCredential`. Reader
 access is enough. If the scan fails on auth, tell the user to run `az login`; don't try to fix credentials.
@@ -161,16 +167,16 @@ Never, whatever the pattern:
 ## The roast
 
 `ROASTBOT` below means `uv run --locked --no-editable --isolated --project ${CLAUDE_PLUGIN_ROOT}/app roastbot`: the read-only
-scan and report code bundled with this plugin, run in a throwaway environment from its lockfile. Use `roastbot-out` as the output
+scan and report code bundled with this plugin, run in a throwaway environment from its lockfile. Use `reports/roastbot` as the output
 directory in the current folder; it keeps the report history between runs.
 
 1. **Sweep.** Pass through `--demo` and any `--subscription` arguments the user gave (`$ARGUMENTS`):
 
    ```
-   ROASTBOT --out roastbot-out scan --no-open $ARGUMENTS
+   ROASTBOT --out reports/roastbot scan --no-open $ARGUMENTS
    ```
 
-   The first run downloads the Azure SDK dependencies and can take a minute. Then read `roastbot-out/findings.json`. Its
+   The first run downloads the Azure SDK dependencies and can take a minute. Then read `reports/roastbot/findings.json`. Its
    `settings` hold the thresholds (`idle_lookback_hours`, `idle_cpu_pct`); `errors` lists detectors that failed.
    Zero findings is still a roast: skip to step 3 and roast the estate for being suspiciously clean.
 
@@ -195,7 +201,7 @@ directory in the current folder; it keeps the report history between runs.
    them, so shame the owner tag instead. If a tool fails, don't retry it more than once. Roast with what you
    have.
 
-3. **Write the verdicts** to `roastbot-out/roasts.json` with the Write tool, in exactly this shape:
+3. **Write the verdicts** to `reports/roastbot/roasts.json` with the Write tool, in exactly this shape:
 
    ```json
    {
@@ -239,10 +245,10 @@ directory in the current folder; it keeps the report history between runs.
 4. **Render the report:**
 
    ```
-   ROASTBOT --out roastbot-out report --open
+   ROASTBOT --out reports/roastbot report --open
    ```
 
-   It prints the path to `roastbot-out/report.html`. Findings you missed fall back to canned insults, so if the
+   It prints the path to `reports/roastbot/report.html`. Findings you missed fall back to canned insults, so if the
    report looks generic, check `roasts.json` covers every id.
 
 5. **Terminal verdict** (max 10 lines, fully in character): total monthly and yearly waste, the worst three

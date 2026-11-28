@@ -1,67 +1,99 @@
 # azure-ops-skills
 
-**Read-only** Azure operations skills for **Claude Code** and **GitHub Copilot**, in one repo and one plugin
-marketplace. None of them change anything in Azure. They read, rank and report, and suggest fixes as text for
-a human to run.
+Read-only Azure operations skills for Claude Code and GitHub Copilot: audit access, find wasted spend, and roast the waste, without ever changing anything in Azure.
 
-| Skill | What it does | Docs | License |
-|---|---|---|---|
-| **rbac-auditor** | Audits Azure RBAC and Entra ID app credentials: privileged roles at broad scope, direct and guest assignments, orphaned assignments, over-privileged service principals, wildcard custom roles, expiring secrets, permanent and stale access | [README](.claude/skills/rbac-auditor/README.md) | MIT |
-| **waste-hunter** | Finds wasted spend (40 waste types) with a ranked report, estimated monthly savings and quick wins | [README](.claude/skills/waste-hunter/README.md) | MIT |
-| **roastbot** | Finds Azure waste and roasts whoever owns it, with a Wall of Shame HTML report. Also a standalone Python agent | [README](roastbot/README.md) | Apache-2.0 |
+Each skill writes its report to `./reports/<skill-name>/` in the folder you run it from, and a check it lacks
+permission for is skipped and marked "not assessed" instead of failing the run.
+
+## rbac-auditor
+
+Audits Azure RBAC and Entra ID app credentials and ranks risky or stale access: privileged roles at broad scope,
+direct and guest assignments, orphaned assignments, over-privileged service principals and managed identities,
+wildcard custom roles, expired or expiring secrets and certificates, permanent (non-PIM) and stale access.
+Output: `reports/rbac-auditor/` (markdown report + CSV). [Details](.claude/skills/rbac-auditor/README.md).
+
+**Trigger phrases:** "audit RBAC", "who has Owner", "who can grant access", "review role assignments",
+"stale access", "orphaned assignments", "guest access in Azure", "expiring secrets", "expiring certificates",
+"app registration credentials", "least privilege review".
+
+**Required permissions**
+
+| Permission | Needed for |
+|---|---|
+| Azure **Reader** on the audited scope (tenant root group, management group or subscriptions) | role assignments, custom roles, Resource Graph queries (checks 1-6, 8) |
+| Graph `Directory.Read.All` (or `User.Read.All` + `Application.Read.All`) | resolving names, guests, orphaned assignments (checks 1-5) |
+| Graph `Application.Read.All` | expiring app secrets and certificates (check 7) |
+| Graph `AuditLog.Read.All`, plus **Entra ID P1** for users | stale sign-ins (check 9) |
+| **Entra ID P2** (PIM) | permanent vs. eligible privileged assignments (check 8) |
+
+**Example prompt:** *"Audit RBAC across my tenant and tell me who has Owner or User Access Administrator at
+subscription scope or above, plus any app secrets expiring in the next 30 days."*
+
+## waste-hunter
+
+Scans a tenant, management group or subscriptions for wasted spend across 40 waste types (unattached disks,
+idle gateways, stopped-but-billing VMs, oversized VMs, underused reservations and more), confirms idle resources
+with 30 days of metrics, and ranks findings by estimated monthly savings with quick wins.
+Output: `reports/waste-hunter/<timestamp>/` (markdown, HTML, CSV, per-owner lists, trends).
+[Details](.claude/skills/waste-hunter/README.md).
+
+**Trigger phrases:** "find waste", "find wasted spend", "cleanup candidates", "orphaned resources",
+"unused resources", "Azure cost savings", "right-size", "reservation utilization", "what can we delete in Azure".
+
+**Required permissions**
+
+| Permission | Needed for |
+|---|---|
+| Azure **Reader** on the subscriptions to scan | inventory through Resource Graph, Advisor recommendations |
+| **Monitoring Reader** (optional) | idle time from 30 days of metrics |
+| **Cost Management Reader** (optional) | billed cost instead of list-price estimates |
+| **Reservations Reader** (optional) | reservation utilization |
+| No Graph permissions | |
+
+**Example prompt:** *"Find wasted spend in subscription Prod-Apps, in CAD, and give me the quick wins first."*
+
+## roastbot
+
+RoastBot, a rude FinOps auditor: sweeps Resource Graph for waste (idle and stopped-but-billing VMs, unattached
+disks, orphaned IPs and NICs, old snapshots, empty App Service plans), verifies it with read-only tools, and
+renders an HTML report with a Wall of Shame. Also runs as a standalone Python agent.
+Output: `reports/roastbot/` (findings, roasts, report.html, history). [Details](roastbot/README.md).
+
+**Trigger phrases:** "roast my Azure subscription", "run RoastBot", "find Azure waste", "cloud cost waste",
+`/roastbot:roast`.
+
+**Required permissions**
+
+| Permission | Needed for |
+|---|---|
+| Azure **Reader** on the subscriptions to roast | Resource Graph sweep, VM metrics, disk and VM state, activity log, Advisor |
+| No Graph permissions | |
+
+**Example prompt:** *"Roast my Azure subscription, and go easy on nothing."* (Add `--demo` for short idle
+thresholds on a fresh test subscription.)
 
 ## Install
-
-Add the marketplace once, then install the skills you want:
 
 | | Claude Code | GitHub Copilot CLI |
 |---|---|---|
 | Add the marketplace | `/plugin marketplace add hosseinnassiri/azure-ops-skills` | `copilot plugin marketplace add hosseinnassiri/azure-ops-skills` |
-| Install | `/plugin install rbac-auditor@azure-ops-skills`<br>`/plugin install waste-hunter@azure-ops-skills`<br>`/plugin install roastbot@azure-ops-skills` | `copilot plugin install rbac-auditor@azure-ops-skills`<br>`copilot plugin install waste-hunter@azure-ops-skills`<br>`copilot plugin install roastbot@azure-ops-skills` |
+| Install a skill | `/plugin install <skill>@azure-ops-skills` | `copilot plugin install <skill>@azure-ops-skills` |
 
-Then ask, e.g. *"audit RBAC for the tenant"*, *"find wasted spend in subscription X"*, or *"roast my Azure
-subscription"*. rbac-auditor and waste-hunter installs follow the latest commit on `main`. RoastBot is
-versioned and updates when its version changes.
+`<skill>` is `rbac-auditor`, `waste-hunter` or `roastbot`. In a clone of this repo you don't need to install
+anything: both agents read `.claude/skills/`, and the repo's read-only guard hook applies.
 
-Working in a clone of this repo, you don't need to install anything. Claude Code and Copilot both read the
-skills from `.claude/skills/`, and the repo's read-only guard hook applies.
+Prerequisites: Azure CLI with the `resource-graph` extension and `az login`; PowerShell 7 (7.5+ for waste-hunter)
+for rbac-auditor and waste-hunter; [uv](https://docs.astral.sh/uv/) for RoastBot.
 
-**Moved here:** waste-hunter came from `hosseinnassiri/azure-waste-hunter` and RoastBot from
-`hosseinnassiri/azure-finops-agent`. Existing installs from those marketplaces keep working but get no new
-updates. Reinstall from `azure-ops-skills`.
+waste-hunter moved here from `hosseinnassiri/azure-waste-hunter` and RoastBot from
+`hosseinnassiri/azure-finops-agent`. Installs from those marketplaces keep working but get no updates.
 
-## Prerequisites
+## Safety and contributing
 
-- Azure CLI with the `resource-graph` extension, and `az login`
-- PowerShell 7 (`pwsh`; 7.5+ for waste-hunter) for rbac-auditor and waste-hunter
-- [uv](https://docs.astral.sh/uv/) for RoastBot
-- Python 3 for the guard hook (only when working in a clone)
+Every skill is read-only by design. Each SKILL.md carries its own safety rules, so a skill stays read-only when
+installed anywhere. In a clone, a guard hook shared by Claude Code and Copilot (`.claude/hooks/readonly_guard.py`)
+and Claude Code deny rules (`.claude/settings.json`) also block anything outside those rules. Reports contain
+identity data and resource IDs, so `reports/` is gitignored.
 
-## Safety
-
-Every skill is read-only by design, and in a clone that's enforced at several layers: a PreToolUse guard
-hook shared by Claude Code and Copilot (`.claude/hooks/readonly_guard.py`), Claude Code deny/ask rules
-(`.claude/settings.json`), and each skill's own allowlist inside its scripts. Reports land in `reports/` or
-`roastbot-out/` under the folder you run from. They contain identity data and resource IDs, so gitignore
-them there. See [AGENTS.md](AGENTS.md) for the full rules.
-
-## Layout
-
-```
-.claude-plugin/marketplace.json     the marketplace: rbac-auditor, waste-hunter, roastbot
-.claude/skills/rbac-auditor/        skill + plugin root (SKILL.md, queries, scripts, .claude-plugin/plugin.json)
-.claude/skills/waste-hunter/        skill + plugin root (SKILL.md, queries, scripts, tests)
-.claude/hooks/readonly_guard.py     read-only guard (Claude Code + Copilot)
-.claude/settings.json               guard hook, deny and ask rules
-.github/hooks/readonly-guard.json   the same guard for Copilot
-.github/workflows/                  shared.yml (guard, manifests), waste-hunter.yml, roastbot.yml (tests + releases)
-roastbot/                           RoastBot: Python project, its two plugins, tests, release tooling
-docs/waste-hunter/                  waste-hunter development guide, roadmap, Copilot VS Code settings
-tests/test_readonly_guard.py        guard tests
-AGENTS.md, CLAUDE.md                rules for every agent
-```
-
-## Contributing
-
-Each skill has its own dev guide and tests (see the table in [AGENTS.md](AGENTS.md)). CI runs only the
-workflows whose paths changed.
+All agent and contributor instructions, the shared rules and each skill's development notes, are in
+[CLAUDE.md](CLAUDE.md). Licenses: rbac-auditor and waste-hunter are MIT, RoastBot is Apache-2.0.

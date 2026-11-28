@@ -13,19 +13,28 @@ a ranked report. **It never changes anything in Azure.**
 - READ-ONLY. The only `az` commands allowed are `az graph query`, `az monitor metrics list`,
   `az advisor recommendation list`, `az consumption` and other cost reads (the runner uses
   `consumption usage list` and `consumption reservation summary list`),
-  `az cognitiveservices account deployment list`, and `az account show/list/set`.
-  The runner enforces this with an allow list (`Invoke-AzRead`). The only other read is the public
-  Azure Retail Prices API (`prices.azure.com`) for regional list prices, which gets SKU/region/currency
-  filters only.
+  `az cognitiveservices account deployment list`, `az account show/list`, and
+  `az extension show/add -n resource-graph` (add only after asking the user).
+  The runner enforces this with an allow list (`Invoke-AzRead` in `${CLAUDE_SKILL_DIR}/scripts/lib/AzRead.ps1`).
+  The only other read is the public Azure Retail Prices API (`prices.azure.com`) for regional list prices,
+  which gets SKU/region/currency filters only.
+- Don't change the CLI context yourself: no `az login`, `az logout` or `az account set`. The runner switches
+  subscriptions itself for multi-tenant scans and restores the user's default; for another tenant, tell the
+  user to run `az login --tenant <id>`.
 - Suggested actions and reference commands are text for the user. **Never execute them**, and
   don't offer to. If the user wants to act, tell them to review the commands and run them themselves.
 - Nothing else touches Azure: no `az rest`, no `az resource invoke-action`, no `run-command`, and no command
   that creates, updates, deletes, stops, starts, resizes, moves, locks or tags anything, not even
   "to test".
-- Never print secrets, keys or connection strings, and don't run commands that return them (`keys list`,
-  `list-keys`, `show-connection-string`, `keyvault secret show`, `appsettings list`). If one shows up anyway, redact it.
-- Reports contain resource IDs, names and owner tags. Keep them out of git: in this skill's own repo
-  `reports/` is gitignored, but anywhere else tell the user to add `reports/` to their `.gitignore`.
+- Never print secrets, keys, tokens or connection strings, and don't run commands that return them
+  (`keys list`, `list-keys`, `show-connection-string`, `keyvault secret ...`, `appsettings list`,
+  `credential ...`, `generate-sas`, `get-credentials`, `get-access-token`). If one shows up anyway, redact it.
+- Reports go to `reports/waste-hunter/<timestamp>/` under the user's working folder. They contain resource
+  IDs, names and owner tags. Keep them out of git: in the azure-ops-skills repo `reports/` is gitignored,
+  anywhere else tell the user to add `reports/` to their `.gitignore`. Never commit, upload or paste them.
+- If the login can't read something (a subscription Resource Graph can't see, a metric or cost API that
+  returns 403), don't stop: the report marks that tenant or check `partial`/`failed` with the missing
+  access. Say so first and plainly, with the fix.
 
 ## Inputs: scope
 
@@ -61,7 +70,7 @@ cloud; regional prices cover the public cloud and US Gov.
    pwsh -NoProfile -File "${CLAUDE_SKILL_DIR}/scripts/Invoke-WasteHunt.ps1" <scope flags>
    ```
    If `CLAUDE_SKILL_DIR` in that line wasn't replaced with a path (other agents don't fill it in),
-   use the full path of this skill's folder instead. It writes `reports/<timestamp>/report.md` and `findings.csv`, and restores the user's default
+   use the full path of this skill's folder instead. It writes `reports/waste-hunter/<timestamp>/report.md` and `findings.csv`, and restores the user's default
    subscription when it finishes.
 3. **Read `report.md`** and reply with:
    - the total estimated monthly savings **and the high-confidence part** (the total includes
@@ -147,8 +156,8 @@ Two ways, both counted per waste type in the report and listed with their reason
 
 - **The tag** `waste-hunter:ignore=true` (key and value case-insensitive) on the resource, including
   Advisor recommendations on it. Needs write access to tag, so the user sets it, never you.
-- **The exclusions file** `waste-hunter.exclusions.json` in the repo root (or `-ExclusionsFile <path>`),
-  for users who can't tag. Format: `exclusions.example.json`. Each entry has `id` (exact) or `pattern`
+- **The exclusions file** `waste-hunter.exclusions.json` in the user's working folder (or `-ExclusionsFile <path>`),
+  for users who can't tag. Format: `${CLAUDE_SKILL_DIR}/exclusions.example.json`. Each entry has `id` (exact) or `pattern`
   (wildcards), a required `reason`, and optional `wasteType` (one or a list) and `until`
   (`yyyy-MM-dd`, inclusive). The report warns about expired entries, entries expiring within 14
   days, and entries that matched nothing, saying whether the resource is gone (remove the entry) or
@@ -170,7 +179,7 @@ file is gitignored because it names real resource IDs.
 3. **estimated**: pay-as-you-go list price **for the resource's own region**, in `-Currency`, from
    the Retail Prices API (looked up by disk tier, snapshot redundancy, IP SKU, App Service SKU and OS,
    or VM size, OS and Spot). If no regional price exists or the API is unreachable, it falls back to
-   `scripts/pricing.json` (US East, USD); the cost source says so, and the report warns. Snapshot
+   `${CLAUDE_SKILL_DIR}/scripts/pricing.json` (US East, USD); the cost source says so, and the report warns. Snapshot
    estimates are upper bounds, because snapshots are billed on the GiB actually used.
 4. **free**: NICs, free-tier plans and unassociated Basic dynamic IPs cost nothing.
 
@@ -199,7 +208,7 @@ the order between currencies is approximate.
   last scan** marks each finding new or still open (with first-seen date) and lists resolved ones.
   A finding is only "resolved" if its subscription was read and its type was really checked this
   time; otherwise it's "not rechecked".
-- **Trends** (with two or more scans of the same scope in the reports folder): one row per scan
+- **Trends** (with two or more scans of the same scope in `reports/waste-hunter/`): one row per scan
   (findings, estimated and high-confidence monthly, new, resolved), the median days from first seen
   to resolved overall and per owner, and the findings open longest. Also in `trends.csv`.
   `-Compare none` turns it off.
@@ -212,10 +221,11 @@ Reader role, and only orders the scan knows about are checked.
 
 ## Fallback if `pwsh` isn't available
 
-Run each `queries/*.kql` in this skill's folder with `az graph query -q @<file> --first 1000` for each
-tenant, plus `scripts/coverage-check.kql` first. Drop rows where `ignored` is 1. Merge `07` rows into matching
-IDs. Price findings from `pricing.json` (US East, USD). Write a report in the same shape. Say clearly
-that idle time, billed cost and regional prices were skipped.
+Run each `${CLAUDE_SKILL_DIR}/queries/*.kql` with `az graph query -q @<file> --first 1000` for each
+tenant, plus `${CLAUDE_SKILL_DIR}/scripts/coverage-check.kql` first. Drop rows where `ignored` is 1. Merge
+`07` rows into matching IDs. Price findings from `${CLAUDE_SKILL_DIR}/scripts/pricing.json` (US East, USD).
+Write a report in the same shape to `reports/waste-hunter/<timestamp>/`. Say clearly that idle time, billed
+cost and regional prices were skipped.
 
 ## Tests
 
@@ -225,4 +235,4 @@ plus synthetic scenario runs, with no Azure or network). GitHub Actions runs it 
 ## Demo without Azure
 
 `-FixtureDir "${CLAUDE_SKILL_DIR}/tests/fixtures"` runs the full pipeline on synthetic data
-(the report is labeled SYNTHETIC). `tests/New-Fixtures.ps1` regenerates those files.
+(the report is labeled SYNTHETIC). `${CLAUDE_SKILL_DIR}/tests/New-Fixtures.ps1` regenerates those files.

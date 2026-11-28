@@ -1,7 +1,7 @@
 #Requires -Version 7.0
 <#
 .SYNOPSIS
-  Read-only Azure RBAC audit. Writes a markdown report and a CSV to ./reports/.
+  Read-only Azure RBAC audit. Writes a markdown report and a CSV to ./reports/rbac-auditor/.
 
 .PARAMETER Scope
   'tenant' (tenant root management group, default), 'mg:<managementGroupId>',
@@ -17,7 +17,7 @@
 param(
     [string]$Scope = 'tenant',
     [string[]]$ExclusionsPath,
-    [string]$OutDir = (Join-Path (Get-Location) 'reports'),
+    [string]$OutDir = (Join-Path (Get-Location) (Join-Path 'reports' 'rbac-auditor')),
     [int]$ExpiryDays = 30,
     [int]$StaleDays = 90,
     [string[]]$Checks = @('1', '2', '3', '4', '5', '6', '7', '8', '9')

@@ -12,7 +12,7 @@ updates:
     schedule:
       interval: weekly
     ignore:
-      # Azure MCP tool names change between releases: bump it by hand in all pin locations (see roastbot/CLAUDE.md)
+      # Azure MCP tool names change between releases: bump it by hand in all pin locations (see CLAUDE.md, RoastBot notes)
       - dependency-name: msmcp-azure
     groups:
       python:
