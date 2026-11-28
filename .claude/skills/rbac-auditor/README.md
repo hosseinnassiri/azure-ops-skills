@@ -94,13 +94,17 @@ exclusions.yaml              allowlist template
 queries/*.kql                Resource Graph queries, one per check
 scripts/Invoke-RbacAudit.ps1 orchestrator
 scripts/AzReadOnly.ps1       read-only az / Graph helpers
+tests/Test-RbacAudit.ps1     offline tests on synthetic tenants (no Azure calls)
 ```
+
+Run the tests with `pwsh ./.claude/skills/rbac-auditor/tests/Test-RbacAudit.ps1` (about 15 seconds).
 
 ## Known limits
 
 - Resource Graph doesn't return tenant-root or management-group assignments, so the
   script adds them with `az role assignment list --scope` (using `--fill-principal-name false`).
-- Check 8's PIM branch (P2 tenants) hasn't run against a real P2 tenant yet. Check its first results by hand.
+- Check 8's PIM branch (P2 tenants) is covered by the offline tests but hasn't run against a real P2 tenant yet.
+  Check its first results by hand.
 - Check 9 "no sign-in recorded" is a weaker signal than "last sign-in N days ago".
   Managed identity sign-ins in particular may not appear in the service principal
   sign-in activity report.

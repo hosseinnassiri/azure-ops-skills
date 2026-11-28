@@ -35,7 +35,7 @@ jobs:
       - run: npx -y @anthropic-ai/claude-code@2.1.322 plugin validate .claude/skills/waste-hunter
 
   rbac-auditor:
-    name: rbac-auditor scripts parse
+    name: rbac-auditor tests
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -48,3 +48,5 @@ jobs:
             foreach ($e in $errs) { "::error file=$($f.Name),line=$($e.Extent.StartLineNumber)::$($e.Message)"; $bad++ }
           }
           if ($bad) { exit 1 }
+      - shell: pwsh
+        run: ./.claude/skills/rbac-auditor/tests/Test-RbacAudit.ps1

@@ -6,7 +6,7 @@ operations skills, published as one plugin marketplace (`.claude-plugin/marketpl
 
 | Skill | Where | Plugin root | Tests |
 |---|---|---|---|
-| rbac-auditor | `.claude/skills/rbac-auditor/` | the skill folder | `python tests/test_readonly_guard.py`, plus a live run |
+| rbac-auditor | `.claude/skills/rbac-auditor/` | the skill folder | `pwsh ./.claude/skills/rbac-auditor/tests/Test-RbacAudit.ps1` |
 | waste-hunter | `.claude/skills/waste-hunter/` | the skill folder | `pwsh ./.claude/skills/waste-hunter/tests/Test-WasteHunt.ps1` |
 | RoastBot | `roastbot/` (a full Python project) | `roastbot/plugins/roastbot-full/` | in `roastbot/`: `uv run ruff check . && uv run ruff format --check . && uv run pytest -q` |
 
@@ -99,8 +99,16 @@ Paths are relative to `.claude/skills/rbac-auditor/`.
 - PowerShell gotchas already hit here (keep them fixed): an `[ordered]` dictionary indexed by an int is
   positional; `return , $array` plus `@()` nests the array; `pwsh -File` passes `-Checks 1,5,9` as one string;
   `ConvertFrom-Json` turns ISO dates into local `DateTime`.
-- There is no offline fixture suite yet. Validate a change with a live, read-only run against the user's login
-  and read the report.
+- Offline tests: `tests/Test-RbacAudit.ps1` builds synthetic tenants (base, Entra ID P2 with PIM, a login
+  missing directory/app/audit-log/Resource Graph access, subscription scope) and runs the real runner with
+  `-FixtureDir`. Fixture mode (`Use-AzFixture` in `scripts/AzReadOnly.ps1`) answers each az call from
+  `responses.json` (first regex match on the joined arguments) and takes "now" from `clock.json`. The allowlist and
+  secret stripping still run, and a call no fixture answers is logged and fails the test. Each query's fixture rows
+  are computed from one assignment list with filters that mirror the KQL, so a new query filter needs its mirror.
+  The tests can't check KQL syntax or real az error text: validate a query change with a live, read-only run too.
+- Expired credentials (check 7) are `low`: they can't sign in, and as `critical` they buried the access findings.
+- Check 8's PIM branch is tested only on synthetic data. It covers checks 1 and 5's privileged assignments and
+  skips deleted principals (check 4 reports those).
 
 ### waste-hunter
 

@@ -104,11 +104,11 @@ Query files are in `${CLAUDE_SKILL_DIR}/queries/`.
 | 1 | Owner / Contributor / User Access Administrator / RBAC Administrator at root, MG or subscription scope | `01-privileged-scope.kql` + `az role assignment list --scope /` and each MG (Resource Graph omits root and MG scopes) | critical: Owner/UAA/RBAC Admin at root or MG; high: Contributor at root/MG, or any privileged role at subscription |
 | 2 | Roles assigned directly to users (not via group) | `02-direct-user.kql` | medium: privileged role; low: other roles |
 | 3 | Guest users / foreign groups with any role | `03-guest-candidates.kql` + Graph `directoryObjects` (userType Guest or `#EXT#`) | critical: Owner/UAA/RBAC Admin; high: Contributor; medium: other |
-| 4 | Orphaned assignments | `04-orphan-candidates.kql` + Graph GET `directoryObjects/{id}` (404 means orphaned) | high: privileged role; low: other |
+| 4 | Orphaned assignments | `04-orphan-candidates.kql` + Graph GET `directoryObjects/{id}` (404 means orphaned) | high: privileged role; low: other. Without Directory.Read.All, `partial`: only assignments Resource Graph types `Unknown` |
 | 5 | Service principals / managed identities with Owner or UAA | `05-sp-mi-privileged.kql` + Graph `servicePrincipalType` | critical: root/MG/subscription scope; high: resource group or resource |
 | 6 | Custom roles with wildcard actions | `06-wildcard-custom-roles.kql` | critical: `*`; high: `Microsoft.Authorization/*` or `*/...`; medium: other wildcards |
-| 7 | App registration secrets/certificates expired or expiring | Graph GET `applications?$select=...,passwordCredentials,keyCredentials` (metadata only) | critical: expired; high: ≤7 days; medium: ≤30 days |
-| 8 | Permanent (non-PIM) privileged assignments | `08-pim-schedules.kql` probe + `subscribedSkus` licence check | high: role-granting roles; medium: Contributor. Not assessed without Entra ID P2 / visible PIM data |
+| 7 | App registration secrets/certificates expired or expiring | Graph GET `applications?$select=...,passwordCredentials,keyCredentials` (metadata only) | high: ≤7 days; medium: ≤30 days; low: expired (it can't sign in any more, so it's hygiene, not an access risk) |
+| 8 | Permanent (non-PIM) privileged assignments | `08-pim-schedules.kql` probe + `subscribedSkus` licence check | high: role-granting roles; medium: Contributor. Covers check 1's assignments and check 5's identities at any scope; deleted principals are left to check 4. Not assessed without Entra ID P2 / visible PIM data |
 | 9 | No sign-in in 90+ days | Graph `users/{id}?$select=signInActivity` (needs Entra ID P1) and beta `reports/servicePrincipalSignInActivities` | high: stale + privileged; medium: stale, or never signed in + privileged; low: never signed in |
 
 **Assignment type:** `direct` (assigned to the principal itself), `group` (assigned to

@@ -20,7 +20,9 @@ param(
     [string]$OutDir = (Join-Path (Get-Location) (Join-Path 'reports' 'rbac-auditor')),
     [int]$ExpiryDays = 30,
     [int]$StaleDays = 90,
-    [string[]]$Checks = @('1', '2', '3', '4', '5', '6', '7', '8', '9')
+    [string[]]$Checks = @('1', '2', '3', '4', '5', '6', '7', '8', '9'),
+    # Tests only: answer every az call from <dir>/responses.json and take "now" from <dir>/clock.json.
+    [string]$FixtureDir
 )
 
 $ErrorActionPreference = 'Stop'
@@ -34,6 +36,14 @@ $ExclusionsPath = @($ExclusionsPath | Where-Object { $_ } | ForEach-Object { $_ 
 $SkillRoot = Split-Path $PSScriptRoot
 $QueryDir = Join-Path $SkillRoot 'queries'
 $Now = [DateTimeOffset]::UtcNow
+if ($FixtureDir) {
+    # Fixture data has absolute dates, so judge it against the fixture's clock, not the system clock.
+    Use-AzFixture -Dir $FixtureDir
+    $clock = Join-Path $FixtureDir 'clock.json'
+    if (Test-Path -LiteralPath $clock) {
+        $Now = ConvertTo-UtcOffset (Get-Content -LiteralPath $clock -Raw | ConvertFrom-Json).now
+    }
+}
 $Today = $Now.UtcDateTime.Date
 
 # ============================================================== constants
@@ -171,7 +181,7 @@ $ArgRows = @{}
 $argFailed = @{}
 foreach ($pair in @(@(1, '01-privileged-scope.kql'), @(2, '02-direct-user.kql'), @(3, '03-guest-candidates.kql'), @(4, '04-orphan-candidates.kql'), @(5, '05-sp-mi-privileged.kql'))) {
     $n = $pair[0]
-    $needed = ($n -in $Checks) -or ($n -eq 1 -and 8 -in $Checks) -or ($n -eq 4 -and ($Checks | Where-Object { $_ -in 6, 9 }))
+    $needed = ($n -in $Checks) -or ($n -in 1, 5 -and 8 -in $Checks) -or ($n -eq 4 -and ($Checks | Where-Object { $_ -in 6, 9 }))
     if (-not $needed) { continue }
     try { $ArgRows[$n] = Invoke-ArgQuery -ScopeArgs $ScopeArgs -Query (Read-KqlFile (Join-Path $QueryDir $pair[1])) }
     catch {
@@ -371,7 +381,8 @@ if (4 -in $Checks) {
             $rem = "Remove the orphaned assignment: Access control (IAM) > Role assignments > filter type 'Unknown' / 'Identity not found' at this scope."
             Add-Finding -Check 4 -Risk $risk -Principal $p -Role $role -Scope (Format-Scope $r.scope) -AssignmentType (Get-AssignmentType $r) -Reason $reason -Remediation $rem -AssignmentId $r.assignmentId
         }
-        if ($script:DirectoryDenied) { Set-Status 4 "not assessed ($($script:DirectoryDenied))" } else { Set-Status 4 'ran' }
+        # Without directory access, only assignments Resource Graph types 'Unknown' are known orphans.
+        if ($script:DirectoryDenied) { Set-Status 4 "partial (only assignments with principal type Unknown; the rest not assessed ($($script:DirectoryDenied)))" } else { Set-Status 4 'ran' }
     }
 }
 
@@ -432,8 +443,10 @@ if (7 -in $Checks) {
                 $label = if ($x.C.displayName) { "$($x.Kind) '$($x.C.displayName)'" } else { "$($x.Kind) (unnamed)" }
                 $endStr = $end.UtcDateTime.ToString('yyyy-MM-dd')
                 if ($end -lt $Now) {
-                    $risk = 'critical'
-                    $reason = "$label (keyId $($x.C.keyId)) expired on $endStr ($(-$days) days ago). Anything still using it is failing; stale credentials also obscure which secrets are live."
+                    # Low: an expired credential can't be used to sign in. It's hygiene, not an access risk, and
+                    # rating it critical buried the real access findings.
+                    $risk = 'low'
+                    $reason = "$label (keyId $($x.C.keyId)) expired on $endStr ($(-$days) days ago). It can no longer be used to sign in, but anything still configured with it is failing, and stale credentials obscure which secrets are live."
                     $rem = 'Confirm nothing depends on it, then remove the expired credential. Move the app to certificates, managed identity or workload identity federation where possible.'
                 } else {
                     $risk = if ($days -le 7) { 'high' } else { 'medium' }
@@ -479,18 +492,20 @@ if (8 -in $Checks) {
             $inst = Invoke-ArgQuery -ScopeArgs $ScopeArgs -Query "authorizationresources | where type =~ 'microsoft.authorization/roleassignmentscheduleinstances' | project origin = tolower(tostring(properties.originRoleAssignmentId)), assignmentType = tostring(properties.assignmentType), endDateTime = tostring(properties.endDateTime)"
             $managed = @{}
             foreach ($i in $inst) { if ($i.assignmentType -eq 'Activated' -or $i.endDateTime) { $managed[$i.origin] = $true } }
-            $priv = @((Get-CheckRows 1)) + @($Supplement | Where-Object { $PrivRoles.ContainsKey($_.roleGuid) })
+            # Every privileged assignment from checks 1 and 5 (5 adds identities at resource group / resource scope).
+            $priv = @((Get-CheckRows 1)) + @((Get-CheckRows 5)) + @($Supplement | Where-Object { $PrivRoles.ContainsKey($_.roleGuid) })
             $priv = @($priv | Group-Object assignmentId | ForEach-Object { $_.Group[0] })
             foreach ($r in $priv) {
                 if ($managed[$r.assignmentId]) { continue }
                 $p = Resolve-Principal $r.principalId $r.principalType
+                if ($p.Deleted) { continue }  # reported by check 4
                 $role = Get-RoleName $r.roleGuid
                 $risk = if ($r.roleGuid -in $RoleGranting) { 'high' } else { 'medium' }
                 Add-Finding -Check 8 -Risk $risk -Principal $p -Role $role -Scope (Format-Scope $r.scope) -AssignmentType (Get-AssignmentType $r) `
                     -Reason "Permanent active '$role' assignment with no PIM schedule (standing access)." `
                     -Remediation 'Convert to a PIM-eligible assignment with approval/MFA on activation and a maximum activation duration; keep at most two documented break-glass accounts permanent.' -AssignmentId $r.assignmentId
             }
-            Set-Status 8 'ran (PIM branch: verify results; not exercised in a P2 tenant during development)'
+            Set-Status 8 'ran (PIM branch tested on synthetic data only; verify results against PIM in the portal)'
         }
     } catch {
         $why = Get-NotAssessedReason -Exception $_.Exception -Permission 'Reader on the audited scope (Resource Graph)'
@@ -690,3 +705,4 @@ Write-Host ("  Findings: critical={0} high={1} medium={2} low={3} (excluded={4})
     @($active | Where-Object Risk -eq 'medium').Count, @($active | Where-Object Risk -eq 'low').Count, $excluded.Count)
 Write-Host "  Report: $mdPath"
 Write-Host "  CSV:    $csvPath"
+if ($FixtureDir) { Set-Content -LiteralPath (Join-Path $OutDir 'fixture-unmatched.log') -Value @($script:FixtureUnmatched) -Encoding utf8 }

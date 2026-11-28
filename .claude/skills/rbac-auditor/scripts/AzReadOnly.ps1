@@ -79,11 +79,43 @@ function New-AzCallError {
     return $ex
 }
 
+# ------------------------------------------------------------------ fixture mode (tests)
+# Use-AzFixture replaces the az process call with canned responses from <dir>/responses.json:
+# an array of { match: regex on the joined az arguments, bodyJson: az's stdout, error: az's stderr }.
+# The first match wins. The allowlist above still runs on every call. Calls nothing matched are
+# recorded in $script:FixtureUnmatched and fail like an az error, so tests can assert on both.
+$script:Fixture = $null
+$script:FixtureUnmatched = [System.Collections.Generic.List[string]]::new()
+
+function Use-AzFixture {
+    param([Parameter(Mandatory)][string]$Dir)
+    $path = Join-Path $Dir 'responses.json'
+    if (-not (Test-Path -LiteralPath $path)) { throw "Fixture folder '$Dir' has no responses.json." }
+    $script:Fixture = @(Get-Content -LiteralPath $path -Raw | ConvertFrom-Json)
+}
+
+function Get-FixtureResponse {
+    param([string[]]$AzArgs)
+    $line = $AzArgs -join ' '
+    foreach ($r in $script:Fixture) { if ($line -match $r.match) { return $r } }
+    $script:FixtureUnmatched.Add($line)
+    return [pscustomobject]@{ error = "ERROR: fixture has no response for: az $line" }
+}
+
 function Invoke-AzJson {
     <# Runs an allowlisted az command with -o json and returns the parsed object. #>
     param([Parameter(Mandatory)][string[]]$AzArgs)
-    Initialize-AzCli
     Assert-AzReadOnly -AzArgs $AzArgs
+    if ($script:Fixture) {
+        $r = Get-FixtureResponse $AzArgs
+        if ($r.PSObject.Properties['error'] -and $r.error) {
+            $verb = (@($AzArgs | Where-Object { -not $_.StartsWith('-') } | Select-Object -First 3)) -join ' '
+            throw (New-AzCallError -StdErr $r.error -Verb $verb)
+        }
+        if ([string]::IsNullOrWhiteSpace($r.bodyJson)) { return $null }
+        return ($r.bodyJson | ConvertFrom-Json -Depth 50 -NoEnumerate)
+    }
+    Initialize-AzCli
     $all = @($AzArgs) + @('-o', 'json', '--only-show-errors')
     $raw = & $script:AzExe @script:AzPrefix @all 2>&1
     $exit = $LASTEXITCODE
