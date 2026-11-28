@@ -362,7 +362,9 @@ Assert-FindingSet $subRes @('1|Alice Admin|high', '1|Eve Guest|high', '1|deploy-
 Assert-Equal 'inherited' ($subRes.Findings | Where-Object { $_.Principal -eq 'Platform Ops' }).AssignmentType 'subs: management-group assignment shown as inherited'
 Assert-True ($subRes.Status[2] -eq 'skipped (not requested)') 'subs: unrequested checks skipped'
 $other = Invoke-Scenario -Name 'subs-other-tenant' -Responses (New-BaseResponses) -RunArgs @('-Scope', "subs:$S2")
-Assert-True ($other.Exit -ne 0 -and $other.Log -match "is in tenant $OtherT") 'subs: a subscription in another tenant is refused'
+# The error text wraps at the console width (differently per OS), so compare without whitespace or colour codes.
+$flat = $other.Log -replace '\x1b\[[0-9;]*m', '' -replace '\s+', ''
+Assert-True ($other.Exit -ne 0 -and $flat.Contains("isintenant$OtherT")) "subs: a subscription in another tenant is refused (log: $($other.Log))"
 
 # ============================================================== summary
 if (-not $KeepOutput) { Remove-Item -LiteralPath $Work -Recurse -Force } else { Write-Host "Output kept in $Work" }
