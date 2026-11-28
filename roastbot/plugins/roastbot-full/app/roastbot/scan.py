@@ -1,4 +1,4 @@
-"""Deterministic Resource Graph sweep -> out/findings.json. No LLM involved."""
+"""Deterministic Resource Graph sweep -> findings.json in --out (reports/roastbot). No LLM involved."""
 
 from __future__ import annotations
 

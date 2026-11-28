@@ -1,4 +1,4 @@
-"""Render out/report.html from out/findings.json + out/roasts.json (the agent's verdicts) + out/history/.
+"""Render report.html from findings.json + roasts.json (the agent's verdicts) + history/ in --out (reports/roastbot).
 
 Works without roasts.json too: findings fall back to canned insults.
 """

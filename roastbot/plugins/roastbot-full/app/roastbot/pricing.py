@@ -16,7 +16,7 @@ import requests
 
 HOURS_PER_MONTH = 730
 RETAIL_API = "https://prices.azure.com/api/retail/prices"
-CACHE_FILE = Path("out/.price-cache.json")
+CACHE_FILE = Path("reports/roastbot/.price-cache.json")
 
 # (max size GiB, USD/month, tier) for LRS managed disks, East US list price.
 DISK_TIERS = {
@@ -73,7 +73,7 @@ _cache: dict[str, list[dict]] | None = None
 
 
 def use_cache_in(out: Path) -> None:
-	"""Keep the retail-price cache with the rest of a run's output (--out), not in a fixed ./out folder."""
+	"""Keep the retail-price cache with the rest of a run's output (--out), not in a fixed folder."""
 	global CACHE_FILE, _cache
 	CACHE_FILE, _cache = out / ".price-cache.json", None
 
