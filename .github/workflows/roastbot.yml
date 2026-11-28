@@ -35,11 +35,10 @@ jobs:
       - run: uv run ruff format --check .
       - run: uv run pytest -q
 
-  # Publishes RoastBot's two Claude Code plugins. The azure-ops-skills marketplace reads this repo, so "publish" means:
+  # Publishes RoastBot's Claude Code plugin. The azure-ops-skills marketplace reads this repo, so "publish" means:
   # bump the version (users only get a new plugin copy when it changes), copy the read-only scan/report code into
-  # plugins/roastbot-full/app (the full skill runs that bundle), pin the directory's code-free plugin (plugins/roastbot)
-  # to that commit (its skill runs the same bundle with uvx), tag roastbot-v<version> and fast-forward the
-  # `roastbot-release` branch (what a directory listing would track). See CLAUDE.md, RoastBot notes, "Releases".
+  # plugins/roastbot-full/app (the skill runs that bundle) and tag roastbot-v<version>.
+  # See CLAUDE.md, RoastBot notes, "Releases".
   release:
     needs: check
     if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
@@ -82,10 +81,6 @@ jobs:
           version=$(uv run --no-project python scripts/bump_version.py $how)
           git add -A plugins pyproject.toml uv.lock
           git diff --cached --quiet || git commit -m "Release RoastBot v$version [skip ci]"
-          # The directory's plugin runs the bundle from a commit: the one just made, which holds this release's bundle.
-          uv run --no-project python scripts/bump_version.py --pin "$(git rev-parse HEAD)"
-          git add plugins/roastbot
-          git commit -m "Pin the RoastBot directory plugin to v$version [skip ci]"
 
       - name: Validate the release
         if: steps.plan.outputs.action != 'none'
@@ -97,7 +92,6 @@ jobs:
           uv run pytest -q tests/test_plugin.py
           npx -y @anthropic-ai/claude-code@2.1.322 plugin validate "$GITHUB_WORKSPACE" # marketplace; not --strict, see shared.yml
           npx -y @anthropic-ai/claude-code@2.1.322 plugin validate --strict plugins/roastbot-full
-          npx -y @anthropic-ai/claude-code@2.1.322 plugin validate --strict plugins/roastbot
           cd "$(mktemp -d)" && uv run --locked --no-editable --isolated --project "$GITHUB_WORKSPACE/roastbot/plugins/roastbot-full/app" roastbot --help
 
       - name: Tag, push and create the GitHub release
@@ -110,12 +104,4 @@ jobs:
           # Atomic: if main moved meanwhile, neither ref lands and the next push releases it. A non-atomic push could
           # land the tag alone, and every later release would then fail on `git tag`.
           git push --atomic origin HEAD:main "roastbot-v$version"
-          git push origin HEAD:roastbot-release
           gh release create "roastbot-v$version" --title "RoastBot $version" --generate-notes
-
-      - name: Run the directory plugin's pinned command
-        if: steps.plan.outputs.action != 'none'
-        run: |
-          # Now that the pinned commit is on GitHub: run exactly what the directory's skill runs.
-          roastbot=$(grep -m1 '^uvx ' plugins/roastbot/skills/roast/SKILL.md)
-          cd "$(mktemp -d)" && eval "$roastbot --help"

@@ -135,16 +135,12 @@ findings with the plugin's read-only Azure MCP server, writes the roasts itself 
 `./reports/roastbot`. It reads and writes files only in that folder.
 [plugins/roastbot-full/README.md](plugins/roastbot-full/README.md) lists everything it runs, reads and sends.
 
-Anthropic's plugin directory gets a second, code-free copy, [plugins/roastbot](plugins/roastbot/README.md): the
-directory only accepts docs from organizations it hasn't Verified. Its skill runs the same bundle with `uvx` from
-the release's commit and checks findings with read-only `az` commands, and Claude Code asks before each one.
-
 This mode is less locked down than `roastbot roast`. The agent there has no shell at all. In Claude Code, the
 skill tells Claude never to change Azure or run the fix commands, and Claude Code's permission prompts still apply
 to everything else. Even so, it's only as read-only as the identity you're logged in with, so use a Reader-scoped
-login if that matters. The persona in both plugins' `skills/roast/SKILL.md` must match `PERSONA` in
+login if that matters. The persona in the plugin's `skills/roast/SKILL.md` must match `PERSONA` in
 `roastbot/agent.py`, and their style guide must match `roastbot/style.py` (hand-written roast patterns and
-examples; the CLI shows one random example per pattern each run, the skills carry them all). `tests/test_plugin.py`
+examples; the CLI shows one random example per pattern each run, the skill carries them all). `tests/test_plugin.py`
 enforces both.
 
 To pick up new releases, run `/plugin marketplace update roastbot`, or turn on auto-update for the marketplace
@@ -190,7 +186,7 @@ human-approved fixes once Azure MCP has the write tools (VM deallocate, network 
 
 ## Privacy and security
 
-RoastBot runs locally and sends the developer nothing: see the [privacy policy](plugins/roastbot/PRIVACY.md).
+RoastBot runs locally and sends the developer nothing: see the [privacy policy](plugins/roastbot-full/PRIVACY.md).
 Report security problems privately, as described in [SECURITY.md](SECURITY.md).
 
 ## License

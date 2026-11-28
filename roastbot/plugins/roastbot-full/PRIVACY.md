@@ -1,8 +1,8 @@
 # RoastBot privacy policy
 
-Effective 12 November 2026. This policy covers both RoastBot Claude Code plugins (the directory's and the one in
-RoastBot's own marketplace) and the `roastbot` command-line tool
-in <https://github.com/hosseinnassiri/azure-ops-skills>, both maintained by Hossein Nassiri.
+Effective 12 November 2026. This policy covers the RoastBot Claude Code plugin (in the azure-ops-skills
+marketplace) and the `roastbot` command-line tool in <https://github.com/hosseinnassiri/azure-ops-skills>, both
+maintained by Hossein Nassiri.
 
 ## The short version
 
@@ -34,11 +34,11 @@ people's names and email addresses out of everything it writes; it names teams b
 ## Where data goes
 
 - **Azure.** Your Azure access token goes only to Azure's APIs, which return your resource data.
-- **Claude.** In the plugins, the Claude Code session you're already using reads the scan results and the output of
-  the Azure checks (Azure MCP tools, or read-only `az` commands in the directory's plugin) and writes the roasts. That data is handled under your agreement with Anthropic, like anything else in your
+- **Claude.** In the plugin, the Claude Code session you're already using reads the scan results and the output of
+  the Azure checks (read-only Azure MCP tools) and writes the roasts. That data is handled under your agreement with Anthropic, like anything else in your
   Claude Code session. RoastBot adds no other AI service.
-- **Package downloads.** `uv` downloads RoastBot's dependencies and the Azure MCP Server from PyPI, and the
-  directory's plugin downloads RoastBot's own code from github.com. These requests carry no Azure data.
+- **Package downloads.** `uv` downloads RoastBot's dependencies and the Azure MCP Server from PyPI. These
+  requests carry no Azure data. Installing or updating the plugin downloads it from github.com.
 - **Google Fonts.** The HTML report loads its fonts from Google Fonts when you open it in a browser, so Google
   receives a standard web request (your IP address and browser details). It receives none of the report's contents.
 - **Nowhere else.** The Azure CLI may send its own usage telemetry to Microsoft, under your Azure CLI settings
@@ -46,7 +46,7 @@ people's names and email addresses out of everything it writes; it names teams b
   Microsoft is turned off (`AZURE_MCP_COLLECT_TELEMETRY=false`).
 
 The standalone command-line tool has three optional modes that send data elsewhere. Each runs only if you
-choose it, and the plugins use none of them:
+choose it, and the plugin uses none of them:
 
 - `roastbot roast` sends the scan results to the Claude model you choose, through the Claude Agent SDK.
 - `--provider openai` sends them to the OpenAI-compatible endpoint you configure instead.
