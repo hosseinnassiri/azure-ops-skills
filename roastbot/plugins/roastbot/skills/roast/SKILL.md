@@ -168,7 +168,7 @@ Never, whatever the pattern:
 `ROASTBOT` below means this command, written exactly like this:
 
 ```
-uvx --exclude-newer 2026-11-28T13:50:48Z --from "git+https://github.com/hosseinnassiri/azure-ops-skills@8d84dece69b2cdcb1d4bf62baeb66add530fdcab#subdirectory=roastbot/plugins/roastbot-full/app" roastbot
+uvx --exclude-newer 2026-11-28T13:59:28Z --from "git+https://github.com/hosseinnassiri/azure-ops-skills@560201a5b4654e2e3579c4f956b2d981d3b21f7f#subdirectory=roastbot/plugins/roastbot-full/app" roastbot
 ```
 
 It runs RoastBot's read-only scan and report code from one reviewed commit of its public repository, in a
