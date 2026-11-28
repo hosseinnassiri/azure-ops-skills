@@ -1,0 +1,31 @@
+# Approved exceptions for the rbac-auditor skill.
+#
+# Matching findings are removed from the totals and listed under "Exclusions"
+# in the report, so they stay visible to reviewers.
+#
+# Rules:
+#   - principalId: object ID of the user / group / service principal, or the
+#                  application object ID / appId for credential findings (check 7).
+#   - reason, approvedBy and reviewDate are required. reviewDate is yyyy-MM-dd.
+#   - When reviewDate has passed, the exclusion is IGNORED and flagged in the report.
+#   - checks: optional list limiting which checks the exclusion applies to.
+#
+# This file is committed, so use it for entries that are fine to share with
+# everyone who can read the repo. Put real break-glass account IDs in
+# ./exclusions.local.yaml (gitignored, same format) at the repo root.
+# Both files are loaded automatically.
+
+exclusions:
+# - principalId: 00000000-0000-0000-0000-000000000000
+#   displayName: Break-glass account 1
+#   reason: Emergency access account, permanent Owner by design (monitored by sign-in alert)
+#   approvedBy: Security team
+#   reviewDate: 2027-05-31
+#   checks: [1, 2, 8]
+#
+# - principalId: 11111111-1111-1111-1111-111111111111
+#   displayName: platform-deploy-sp
+#   reason: Landing-zone pipeline needs UAA to assign workload roles
+#   approvedBy: Platform team
+#   reviewDate: 2027-02-28
+#   checks: [5]

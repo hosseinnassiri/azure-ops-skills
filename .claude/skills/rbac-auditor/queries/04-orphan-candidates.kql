@@ -1,0 +1,26 @@
+// Check 4: candidates for orphaned assignments (principal deleted).
+// Resource Graph keeps the principalType the assignment was created with, so a
+// deleted principal still shows as User/Group/ServicePrincipal here. Rows with
+// principalType 'Unknown' are certain orphans. Every other row is checked by
+// the orchestrator with GET /v1.0/directoryObjects/{id}, where a 404 means orphaned.
+authorizationresources
+| where type =~ 'microsoft.authorization/roleassignments'
+| extend principalId = tostring(properties.principalId),
+         principalType = tostring(properties.principalType),
+         scope = tostring(properties.scope),
+         createdOn = tostring(properties.createdOn),
+         roleGuid = tolower(tostring(split(tostring(properties.roleDefinitionId), '/')[-1]))
+| extend roleName = case(
+        roleGuid == '8e3af657-a8ff-443c-a75c-2fe8c4bcb635', 'Owner',
+        roleGuid == 'b24988ac-6180-42a0-ab88-20f7382dd24c', 'Contributor',
+        roleGuid == '18d7d88d-d35e-4fb5-a5c3-7773c20a72d9', 'User Access Administrator',
+        roleGuid == 'f58310d9-a9f6-439a-9e8d-f62e7b41a168', 'Role Based Access Control Administrator',
+        '')
+| extend scopeLevel = case(
+        scope == '/', 'Root',
+        scope matches regex '(?i)^/providers/microsoft.management/managementgroups/[^/]+$', 'ManagementGroup',
+        scope matches regex '(?i)^/subscriptions/[^/]+$', 'Subscription',
+        scope matches regex '(?i)^/subscriptions/[^/]+/resourcegroups/[^/]+$', 'ResourceGroup',
+        'Resource')
+| extend unknownType = principalType =~ 'Unknown' or isempty(principalType)
+| project assignmentId = tolower(id), principalId, principalType, roleGuid, roleName, scope, scopeLevel, subscriptionId, createdOn, unknownType

@@ -1,0 +1,6 @@
+// Check 8 (probe): is Azure-resource PIM schedule data visible in Resource Graph?
+// When the tenant has Entra ID P2 and PIM is in use, schedule instance types
+// may appear here. If this returns no rows, check 8 is reported as not assessed.
+authorizationresources
+| where type has 'roleassignmentschedule' or type has 'roleeligibilityschedule'
+| summarize n = count() by type

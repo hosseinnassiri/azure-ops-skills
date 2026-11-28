@@ -1,0 +1,9 @@
+{
+  "name": "rbac-auditor",
+  "description": "Read-only audit of Azure RBAC and Entra ID app credentials: privileged roles at broad scope, direct and guest assignments, orphaned assignments, over-privileged service principals, wildcard custom roles, expiring secrets, permanent and stale access. Never changes anything.",
+  "author": { "name": "hosseinnassiri" },
+  "homepage": "https://github.com/hosseinnassiri/azure-ops-skills/tree/main/.claude/skills/rbac-auditor",
+  "repository": "https://github.com/hosseinnassiri/azure-ops-skills",
+  "license": "MIT",
+  "keywords": ["azure", "rbac", "entra", "security", "audit", "read-only"]
+}

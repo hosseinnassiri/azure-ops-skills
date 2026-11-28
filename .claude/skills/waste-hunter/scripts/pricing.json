@@ -1,0 +1,163 @@
+{
+  "_about": "Fallback list prices, used only when there's no billed cost, no Advisor figure AND no regional price from the Azure Retail Prices API (API unreachable, -OfflinePricing, or a SKU with no flat meter such as Premium SSD v2, Ultra or Elastic Premium). Approximate USD pay-as-you-go monthly prices (730 h), US East. The disk tier table and hoursPerMonth are also used for live lookups. Edit freely.",
+  "currency": "USD",
+  "hoursPerMonth": 730,
+
+  "disks": {
+    "_about": "Monthly price per performance tier. A disk is billed at its tier; if properties.tier is missing, the tier comes from its size.",
+    "tierSizesGb": [4, 8, 16, 32, 64, 128, 256, 512, 1024, 2048, 4096, 8192, 16384, 32767],
+    "Premium_LRS":     { "prefix": "P", "tiers": ["P1","P2","P3","P4","P6","P10","P15","P20","P30","P40","P50","P60","P70","P80"],
+                         "prices": [0.77, 1.54, 3.01, 5.28, 10.21, 19.71, 37.96, 73.22, 135.17, 259.05, 495.57, 946.08, 1802.24, 3440.64] },
+    "StandardSSD_LRS": { "prefix": "E", "tiers": ["E1","E2","E3","E4","E6","E10","E15","E20","E30","E40","E50","E60","E70","E80"],
+                         "prices": [0.30, 0.60, 1.20, 2.40, 4.80, 9.60, 19.20, 38.40, 76.80, 153.60, 307.20, 614.40, 1228.80, 2457.60] },
+    "Standard_LRS":    { "prefix": "S", "tiers": ["S4","S4","S4","S4","S6","S10","S15","S20","S30","S40","S50","S60","S70","S80"],
+                         "prices": [1.54, 1.54, 1.54, 1.54, 3.01, 5.89, 11.33, 21.76, 40.96, 77.83, 143.36, 262.14, 524.29, 1048.58] },
+    "zrsMultiplier": 1.5,
+    "perGbFallback": { "PremiumV2_LRS": 0.0812, "UltraSSD_LRS": 0.12, "default": 0.075 }
+  },
+
+  "snapshotsPerGb": {
+    "_about": "Snapshots are billed on the GiB actually used. Resource Graph only exposes provisioned size, so these estimates are an upper bound.",
+    "Standard_LRS": 0.05, "Standard_ZRS": 0.0625, "Premium_LRS": 0.12, "default": 0.05
+  },
+
+  "publicIps": {
+    "Standard": 3.65,
+    "Basic|Static": 2.63,
+    "Basic|Dynamic": 0
+  },
+
+  "appServicePlans": {
+    "_about": "Monthly price per instance. Free, shared and consumption tiers are 0.",
+    "free": ["F1", "D1", "Y1", "FC1", "Free", "Shared", "Dynamic", "FlexConsumption"],
+    "Linux":   { "B1": 13.14, "B2": 26.28, "B3": 52.56, "S1": 69.35, "S2": 138.70, "S3": 277.40,
+                 "P1v2": 83.22, "P2v2": 166.44, "P3v2": 332.88, "P0v3": 62.05, "P1v3": 124.10, "P2v3": 248.20, "P3v3": 496.40,
+                 "P1mv3": 167.90, "P2mv3": 335.80, "EP1": 142.35, "EP2": 284.70, "EP3": 569.40, "I1v2": 306.60, "I2v2": 613.20, "I3v2": 1226.40 },
+    "Windows": { "B1": 54.75, "B2": 109.50, "B3": 219.00, "S1": 73.00, "S2": 146.00, "S3": 292.00,
+                 "P1v2": 146.00, "P2v2": 292.00, "P3v2": 584.00, "P0v3": 109.50, "P1v3": 219.00, "P2v3": 438.00, "P3v3": 876.00,
+                 "P1mv3": 262.80, "P2mv3": 525.60, "EP1": 142.35, "EP2": 284.70, "EP3": 569.40, "I1v2": 412.45, "I2v2": 824.90, "I3v2": 1649.80 }
+  },
+
+  "containerApps": {
+    "_about": "Consumption plan idle rates for replicas kept alive by minReplicas.",
+    "idlePerVcpuSecond": 0.000003,
+    "idlePerGiBSecond": 0.000003
+  },
+
+  "storagePerGb": {
+    "_about": "Blob data stored per GB-month (LRS, first tier). Other redundancies use the multiplier.",
+    "Hot": 0.0208, "Cool": 0.0115, "Cold": 0.0045, "Archive": 0.002,
+    "redundancyMultiplier": { "LRS": 1, "ZRS": 1.25, "GRS": 2, "RA-GRS": 2.5, "GZRS": 2.25, "RA-GZRS": 2.8 }
+  },
+
+  "containerRegistries": {
+    "unitPerDay": { "Basic": 0.1666, "Standard": 0.6666, "Premium": 1.6666 },
+    "storagePerGbMonth": 0.1,
+    "replicationUnitPerDay": 1.6666
+  },
+
+  "openAI": {
+    "_about": "Provisioned throughput per PTU-hour by deployment SKU. Fine-tuned hosting varies by model; this is a typical rate.",
+    "ptuPerHour": { "ProvisionedManaged": 2.0, "GlobalProvisionedManaged": 1.0, "DataZoneProvisionedManaged": 1.1 },
+    "fineTunedHostingPerHour": 1.7
+  },
+
+  "network": {
+    "_about": "Hourly list prices (USD, US East).",
+    "loadBalancer": { "includedPerHour": 0.025, "overagePerRuleHour": 0.01 },
+    "applicationGateway": {
+      "Standard_v2":     { "fixedPerHour": 0.20,   "perUnitHour": 0.008 },
+      "WAF_v2":          { "fixedPerHour": 0.36,   "perUnitHour": 0.0144 },
+      "Basic":           { "fixedPerHour": 0.0225, "perUnitHour": 0.008 },
+      "Standard_Small":  { "fixedPerHour": 0,      "perUnitHour": 0.025 },
+      "Standard_Medium": { "fixedPerHour": 0,      "perUnitHour": 0.07 },
+      "Standard_Large":  { "fixedPerHour": 0,      "perUnitHour": 0.32 },
+      "WAF_Medium":      { "fixedPerHour": 0,      "perUnitHour": 0.126 },
+      "WAF_Large":       { "fixedPerHour": 0,      "perUnitHour": 0.448 }
+    },
+    "natGatewayPerHour": 0.045,
+    "vpnGatewayPerHour": { "Basic": 0.04, "VpnGw1": 0.19, "VpnGw2": 0.49, "VpnGw3": 1.25, "VpnGw4": 2.1, "VpnGw5": 3.65,
+                           "VpnGw1AZ": 0.21, "VpnGw2AZ": 0.54, "VpnGw3AZ": 1.38, "VpnGw4AZ": 2.31, "VpnGw5AZ": 4.02 },
+    "erGatewayPerHour": { "Standard": 0.19, "HighPerformance": 0.49, "UltraPerformance": 1.87,
+                          "ErGw1AZ": 0.361, "ErGw2AZ": 0.632, "ErGw3AZ": 2.151 },
+    "bastionPerHour": { "Basic": 0.19, "Standard": 0.29, "Premium": 0.45, "StandardAdditional": 0.14, "PremiumAdditional": 0.22 },
+    "ddosPlanPerHour": 4.032258,
+    "firewallPerHour": { "Basic": 0.395, "Standard": 1.25, "Premium": 1.75 },
+    "privateEndpointPerHour": 0.01,
+    "ipPrefixPerIpHour": { "Standard": 0.006, "Global": 0.012 },
+    "frontDoorBasePerMonth": { "Standard_AzureFrontDoor": 35, "Premium_AzureFrontDoor": 330 }
+  },
+
+  "cosmosDb": {
+    "_about": "Provisioned (manual) throughput per 100 RU/s per hour, per region. Autoscale bills up to 1.5x; multi-region writes cost more.",
+    "per100RuHour": 0.008,
+    "freeTierRu": 1000
+  },
+
+  "dataPlatforms": {
+    "_about": "Fabric: per capacity unit (F64 = 64 CU) per hour. Synapse dedicated SQL pool: per 100 DWU per hour. Data Explorer: markup per vCPU-hour on top of the VM price.",
+    "fabricPerCuHour": 0.18,
+    "synapsePer100DwuHour": 1.51,
+    "dataExplorerMarkupPerVcpuHour": 0.11,
+    "powerBiEmbeddedPerHour": { "A1": 1.0081, "A2": 2.0081, "A3": 4.0242, "A4": 8.0565, "A5": 16.121, "A6": 32.2506 }
+  },
+
+  "redisCache": {
+    "_about": "Per hour. Azure Cache for Redis per cache (Premium per shard); Azure Managed Redis (Balanced, MemoryOptimized, ComputeOptimized, FlashOptimized) per instance, 2 with high availability; legacy Enterprise per capacity unit.",
+    "Basic":    { "C0": 0.022, "C1": 0.055, "C2": 0.09, "C3": 0.18, "C4": 0.21, "C5": 0.42, "C6": 0.84 },
+    "Standard": { "C0": 0.055, "C1": 0.138, "C2": 0.225, "C3": 0.45, "C4": 0.525, "C5": 1.05, "C6": 2.1 },
+    "Premium":  { "P1": 0.555, "P2": 1.11, "P3": 2.219, "P4": 4.44, "P5": 10.05 },
+    "Balanced": { "B0": 0.016, "B1": 0.032, "B3": 0.065, "B5": 0.156, "B10": 0.315, "B20": 0.629, "B50": 1.257, "B100": 2.496, "B150": 3.77,
+                  "B250": 5.04, "B350": 7.54, "B500": 9.984, "B700": 14.976, "B1000": 19.968 },
+    "MemoryOptimized": { "M10": 0.216, "M20": 0.431, "M50": 0.862, "M100": 1.724, "M150": 2.592, "M250": 3.456, "M350": 5.184, "M500": 6.912,
+                         "M700": 10.368, "M1000": 13.824, "M1500": 20.736, "M2000": 27.648 },
+    "ComputeOptimized": { "X1": 0.146, "X3": 0.219, "X5": 0.291, "X10": 0.583, "X20": 1.166, "X50": 2.331, "X100": 4.663, "X150": 6.994,
+                          "X250": 9.326, "X350": 13.989, "X500": 18.651, "X700": 23.314 },
+    "FlashOptimized": { "A250": 1.56, "A500": 3.12, "A700": 4.68, "A1000": 6.24, "A1500": 9.358, "A2000": 12.477, "A4500": 24.954 },
+    "Enterprise": { "E1": 0.04, "E5": 0.241, "E10": 0.481, "E20": 0.96, "E50": 1.885, "E100": 3.769, "E200": 7.538, "E400": 15.076 },
+    "EnterpriseFlash": { "F300": 2.006, "F700": 4.011, "F1500": 8.023 }
+  },
+
+  "messaging": {
+    "_about": "Per unit per hour: Service Bus Premium messaging unit, Service Bus Standard base unit, Event Hubs throughput unit (Basic, Standard) or processing unit (Premium).",
+    "serviceBusPremiumPerMuHour": 0.9275,
+    "serviceBusStandardBasePerHour": 0.013441,
+    "eventHubsPerUnitHour": { "Basic": 0.015, "Standard": 0.03, "Premium": 1.027 }
+  },
+
+  "apiManagement": {
+    "_about": "Per unit per hour.",
+    "perUnitHour": { "Developer": 0.0658, "Basic": 0.2016, "Standard": 0.9407, "Premium": 3.829, "Isolated": 21.77,
+                     "BasicV2": 0.20548, "StandardV2": 0.9589, "PremiumV2": 3.83562 }
+  },
+
+  "machineLearning": {
+    "_about": "Compute clusters report idle cores, not their VM size, so idle cores are priced at the default per-vCPU VM rate. GPU nodes cost far more.",
+    "perIdleCoreHour": 0.05
+  },
+
+  "licensing": {
+    "_about": "The licence part of a pay-as-you-go price, which Azure Hybrid Benefit removes. Windows Server uses vms.windowsPerVcpuHour. SQL per vCore-hour (approximate).",
+    "sqlPerVcoreHour": { "GeneralPurpose": 0.1006, "Hyperscale": 0.1006, "BusinessCritical": 0.269, "Standard": 0.1, "Enterprise": 0.375 }
+  },
+
+  "schedules": {
+    "_about": "Share of the week a non-prod VM can be off with a 07:00-19:00 weekday schedule: (5 x 12 + 48) / 168 hours.",
+    "offHoursFraction": 0.642857
+  },
+
+  "sqlDatabase": {
+    "_about": "Compute only; storage and backup are extra. DTU tiers per month, vCore tiers per vCore-hour. zoneRedundancyPerVcoreHour: the General Purpose zone-redundancy add-on (Gen5).",
+    "zoneRedundancyPerVcoreHour": 0.09133,
+    "dtuPerMonth": { "Basic": 4.90, "S0": 14.72, "S1": 29.43, "S2": 73.58, "S3": 147.17, "S4": 294.34, "S6": 588.67, "S7": 1177.34,
+                     "S9": 2354.69, "S12": 4415.03, "P1": 456.25, "P2": 912.50, "P4": 1825.00, "P6": 3650.00, "P11": 6862.12, "P15": 15698.30 },
+    "vcorePerHour": { "GeneralPurpose": 0.2523, "BusinessCritical": 0.6773, "Hyperscale": 0.2738 }
+  },
+
+  "vms": {
+    "_about": "Hourly price per vCPU by size family (Linux). vCPU count comes from the size name, e.g. Standard_D4s_v5 = 4. Windows adds windowsPerVcpuHour unless licenseType is Windows_Server (Azure Hybrid Benefit).",
+    "perVcpuHourByFamily": { "B": 0.0208, "A": 0.05, "D": 0.048, "E": 0.063, "F": 0.0423, "L": 0.078, "M": 0.22, "H": 0.10, "N": 0.90, "G": 0.15 },
+    "defaultPerVcpuHour": 0.05,
+    "windowsPerVcpuHour": 0.046
+  }
+}

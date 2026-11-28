@@ -1,0 +1,23 @@
+// Check 5: service principals and managed identities holding Owner or
+// User Access Administrator at any scope. The orchestrator labels each
+// principal ServicePrincipal or ManagedIdentity using Graph servicePrincipalType.
+authorizationresources
+| where type =~ 'microsoft.authorization/roleassignments'
+| where tostring(properties.principalType) =~ 'ServicePrincipal'
+| extend principalId = tostring(properties.principalId),
+         principalType = tostring(properties.principalType),
+         scope = tostring(properties.scope),
+         createdOn = tostring(properties.createdOn),
+         roleGuid = tolower(tostring(split(tostring(properties.roleDefinitionId), '/')[-1]))
+| extend roleName = case(
+        roleGuid == '8e3af657-a8ff-443c-a75c-2fe8c4bcb635', 'Owner',
+        roleGuid == '18d7d88d-d35e-4fb5-a5c3-7773c20a72d9', 'User Access Administrator',
+        '')
+| where isnotempty(roleName)
+| extend scopeLevel = case(
+        scope == '/', 'Root',
+        scope matches regex '(?i)^/providers/microsoft.management/managementgroups/[^/]+$', 'ManagementGroup',
+        scope matches regex '(?i)^/subscriptions/[^/]+$', 'Subscription',
+        scope matches regex '(?i)^/subscriptions/[^/]+/resourcegroups/[^/]+$', 'ResourceGroup',
+        'Resource')
+| project assignmentId = tolower(id), principalId, principalType, roleGuid, roleName, scope, scopeLevel, subscriptionId, createdOn

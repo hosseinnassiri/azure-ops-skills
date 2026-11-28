@@ -1,0 +1,68 @@
+{
+  "rg-ml/oai-research": [
+    {
+      "properties": {
+        "model": {
+          "format": "OpenAI",
+          "name": "gpt-4o"
+        }
+      },
+      "name": "gpt-ptu-eval",
+      "sku": {
+        "capacity": 15,
+        "name": "GlobalProvisionedManaged"
+      },
+      "systemData": {
+        "createdAt": "2026-07-30T16:51:35.3981288Z"
+      }
+    },
+    {
+      "properties": {
+        "model": {
+          "format": "OpenAI",
+          "name": "gpt-4o-mini-2024-07-18.ft-3f9a2c"
+        }
+      },
+      "name": "gpt-4o-mini-support-ft",
+      "sku": {
+        "capacity": 1,
+        "name": "Standard"
+      },
+      "systemData": {
+        "createdAt": "2026-08-29T16:51:35.3981288Z"
+      }
+    },
+    {
+      "properties": {
+        "model": {
+          "format": "OpenAI",
+          "name": "gpt-4o"
+        }
+      },
+      "name": "gpt-4o-chat",
+      "sku": {
+        "capacity": 50,
+        "name": "GlobalStandard"
+      },
+      "systemData": {
+        "createdAt": "2026-05-11T16:51:35.3981288Z"
+      }
+    },
+    {
+      "properties": {
+        "model": {
+          "format": "OpenAI",
+          "name": "gpt-4o"
+        }
+      },
+      "name": "gpt-ptu-prod",
+      "sku": {
+        "capacity": 100,
+        "name": "ProvisionedManaged"
+      },
+      "systemData": {
+        "createdAt": "2026-01-31T16:51:35.3981288Z"
+      }
+    }
+  ]
+}

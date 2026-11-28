@@ -1,0 +1,27 @@
+{
+  "name": "azure-ops-skills",
+  "owner": { "name": "Hossein Nassiri" },
+  "metadata": {
+    "description": "Read-only Azure operations skills for Claude Code and GitHub Copilot CLI: RBAC audit, wasted-spend hunting, and RoastBot."
+  },
+  "plugins": [
+    {
+      "name": "rbac-auditor",
+      "source": "./.claude/skills/rbac-auditor",
+      "description": "Read-only audit of Azure RBAC and Entra ID app credentials, with a risk-ranked markdown report and CSV. Never changes anything.",
+      "homepage": "https://github.com/hosseinnassiri/azure-ops-skills/tree/main/.claude/skills/rbac-auditor"
+    },
+    {
+      "name": "waste-hunter",
+      "source": "./.claude/skills/waste-hunter",
+      "description": "Read-only scan of an Azure tenant, management group or subscription for wasted spend, with a ranked report, estimated monthly savings and quick wins. Never changes anything in Azure.",
+      "homepage": "https://github.com/hosseinnassiri/azure-ops-skills/tree/main/.claude/skills/waste-hunter"
+    },
+    {
+      "name": "roastbot",
+      "source": "./roastbot/plugins/roastbot-full",
+      "description": "Find Azure waste, roast the owners, render a Wall of Shame report. Strictly read-only.",
+      "homepage": "https://github.com/hosseinnassiri/azure-ops-skills/tree/main/roastbot"
+    }
+  ]
+}

@@ -1,0 +1,15 @@
+{
+  "version": 1,
+  "hooks": {
+    "preToolUse": [
+      {
+        "type": "command",
+        "matcher": "bash|powershell",
+        "bash": "if python3 -c '' >/dev/null 2>&1; then exec python3 .claude/hooks/readonly_guard.py; else exec python .claude/hooks/readonly_guard.py; fi",
+        "powershell": "python .claude/hooks/readonly_guard.py",
+        "cwd": ".",
+        "timeoutSec": 10
+      }
+    ]
+  }
+}

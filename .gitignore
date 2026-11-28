@@ -1,0 +1,17 @@
+# Audit / scan output holds identity data, resource IDs, owners and costs. Never commit it.
+# (Anchored nowhere on purpose: these match at any depth, wherever a skill is run from.)
+reports/
+roastbot-out/
+
+# Local-only exclusions name real accounts and resources
+exclusions.local.yaml
+waste-hunter.exclusions.json
+
+# Local agent settings
+.claude/settings.local.json
+.github/copilot/settings.local.json
+
+# OS / editor / Python noise (RoastBot's own ignores are in roastbot/.gitignore)
+.DS_Store
+Thumbs.db
+__pycache__/

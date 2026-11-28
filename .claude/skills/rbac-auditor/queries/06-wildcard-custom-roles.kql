@@ -1,0 +1,17 @@
+// Check 6: custom role definitions that contain wildcard actions or data
+// actions, for example '*', '*/write', 'Microsoft.Authorization/*'.
+// Resource Graph only holds custom role definitions, so built-ins never appear.
+authorizationresources
+| where type =~ 'microsoft.authorization/roledefinitions'
+| where tostring(properties.type) =~ 'CustomRole'
+| extend roleName = tostring(properties.roleName),
+         assignableScopes = tostring(properties.assignableScopes),
+         roleGuid = tolower(name)
+| mv-expand perm = properties.permissions
+| extend acts = array_concat(
+        iff(isnull(perm.actions), dynamic([]), perm.actions),
+        iff(isnull(perm.dataActions), dynamic([]), perm.dataActions))
+| mv-expand action = acts
+| extend action = tostring(action)
+| where action contains '*'
+| summarize wildcardActions = make_set(action) by roleDefinitionId = tolower(id), roleGuid, roleName, assignableScopes
